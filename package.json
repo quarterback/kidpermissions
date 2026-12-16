@@ -1,0 +1,56 @@
+{
+  "name": "kidpermissions",
+  "version": "0.1.0",
+  "description": "Record who agreed to share information about a person, answer each request with the rule behind it, and track withdrawals until every recipient confirms it deleted its copies.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Ron Bronson",
+  "keywords": [
+    "consent",
+    "data-sharing",
+    "ferpa",
+    "privacy",
+    "audit",
+    "community-information-exchange",
+    "youth-programs",
+    "authorityy"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "kidpermissions": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "SPEC.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "clean": "rm -rf dist",
+    "test": "npm run build && node --test test/*.test.js",
+    "prepublishOnly": "npm run clean && npm test"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.5.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/quarterback/kidpermissions.git"
+  },
+  "homepage": "https://github.com/quarterback/kidpermissions#readme",
+  "bugs": {
+    "url": "https://github.com/quarterback/kidpermissions/issues"
+  }
+}

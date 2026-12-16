@@ -1,0 +1,145 @@
+# Record format, version 0.1
+
+This document defines the records that `kidpermissions` reads and writes. Any program can read and write them. The format string is `kidpermissions/0.1`.
+
+## The log
+
+A ledger is a list of entries, stored as JSON Lines: one JSON object per line, oldest first. Each entry records one event. Entries are never edited or removed. To change something, add a new entry.
+
+Every entry has these fields:
+
+| Field | Meaning |
+| --- | --- |
+| `type` | One of the entry types below. |
+| `at` | When it happened, as an ISO 8601 date and time in UTC. |
+| `by` | Who recorded it: a person, an organization or a system. |
+| `seq` | The entry’s position in the log, starting at 1. |
+| `prev` | The `hash` of the entry before it. The first entry uses 64 zeros. |
+| `hash` | The entry’s fingerprint, described below. |
+
+People, organizations and systems are named by IDs chosen by whoever runs the ledger, such as `C-041` or `bb2s`. The format doesn’t define a directory of names.
+
+### Fingerprints
+
+To compute `hash`, take the entry without its `hash` field, write it as JSON with every object’s keys sorted and no spaces, and take the SHA-256 of that text, written as 64 lowercase hex characters. Removing, reordering or editing any entry breaks every fingerprint after it. This is the same scheme `authorityy` uses for AUTHORITIES.md records, so either tool can check the other’s logs.
+
+## Entry types
+
+### `grant`: someone may act for a person
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Grant ID, unique in the log. |
+| `actor` | Who may act, such as a parent or caregiver. |
+| `subject` | The person they act for, usually a child. |
+| `scopes` | What they may do, such as `apply`, `pickup`, `contact` or `emergency`. |
+| `grantedBy` | Who gave the permission. |
+| `source` | Where it came from, such as a signup form or a referral. |
+| `proof` | `required` or `not_required`. When required, the grant counts only after a `proof` entry. |
+| `expires` | Optional end date and time. |
+
+### `proof`: someone checked a document
+
+| Field | Meaning |
+| --- | --- |
+| `grant` | The grant this proof supports. |
+| `evidence` | The kind of document checked, such as a birth certificate or a court order. Keep the document itself elsewhere. |
+| `checkedBy` | The person who checked it. |
+
+### `revoke`: a grant ends
+
+| Field | Meaning |
+| --- | --- |
+| `grant` | The grant that ends. |
+| `reason` | Optional plain words. |
+
+### `consent`: an agreement to share information
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Consent ID, unique in the log. |
+| `subject` | The person the information is about. |
+| `data` | The information covered, as a list of field names, such as `name`, `grade` or `attendance_hours`. |
+| `recipients` | Who may receive it. |
+| `purpose` | Why it’s shared. |
+| `wording` | The exact words the person agreeing saw. |
+| `requires` | The parties who must approve before sharing starts, such as `["family"]` or `["family", "provider"]`. |
+| `expires` | Optional end date and time. |
+
+A consent starts with no approvals. Each party in `requires` adds an `approve` entry.
+
+### `approve`: one party agrees
+
+| Field | Meaning |
+| --- | --- |
+| `consent` | The consent being approved. |
+| `party` | Which required party this is, matching an item in `requires`. |
+
+The entry’s `by` names the person who approved.
+
+### `withdraw`: a party takes back consent
+
+| Field | Meaning |
+| --- | --- |
+| `consent` | The consent being withdrawn. |
+| `party` | Which party withdrew. |
+
+Any required party may withdraw. Sharing stops at once. Every recipient that received information under this consent now owes a `confirm` entry.
+
+### `confirm`: a recipient deleted its copies
+
+| Field | Meaning |
+| --- | --- |
+| `consent` | The withdrawn consent. |
+| `recipient` | The recipient confirming. |
+
+### `decision`: an answer to a request
+
+| Field | Meaning |
+| --- | --- |
+| `request` | The request, described below. |
+| `answer` | `yes`, `no` or `not_confirmed`. |
+| `rule` | The reason, in plain words. |
+| `consent` | The consent the answer relied on, when there is one. |
+| `grant` | The grant the answer relied on, when there is one. |
+
+A request is one of two kinds:
+
+- **A data request** asks to receive information: `{ "from", "subject", "data": [...], "purpose" }`.
+- **An action request** asks whether someone may act for a person: `{ "from", "subject", "action", "actor" }`, for example whether a caregiver may pick up a child.
+
+## How requests are answered
+
+A data request gets `yes` only when one consent meets every condition:
+
+1. It’s about the request’s `subject`.
+2. `recipients` includes the request’s `from`.
+3. `data` includes every field requested.
+4. Its `purpose` matches, when the request names one.
+5. Every party in `requires` has approved.
+6. No party has withdrawn it.
+7. It hasn’t expired.
+
+The answer is `no` otherwise. The rule names the most specific reason: withdrawn and by whom, expired and when, still waiting for a named party, a field not covered or no consent for that recipient.
+
+An action request gets:
+
+- `no` when the asker has no active consent for the subject. A program can ask about pickup only for children whose families share with it.
+- `no` when no active grant gives the actor that scope.
+- `not_confirmed` when the grant requires proof and no proof is on file.
+- `yes` otherwise. The rule names the grant’s source and the proof.
+
+A ledger can also carry a policy that refuses some requests outright, such as never sending child records to a donor CRM. A policy refusal is a `no` whose rule names the policy.
+
+## Withdrawals
+
+When a consent is withdrawn, each recipient falls into one of two groups:
+
+- **It received information.** At least one `yes` decision relied on this consent. The recipient owes a `confirm` entry.
+- **It received nothing.** No `confirm` is needed.
+
+A withdrawal is open until every recipient that received information has confirmed.
+
+## Versioning
+
+Readers ignore fields they don’t know. A later version may add entry types. A reader that meets an unknown type keeps it in the chain and skips it when answering requests.

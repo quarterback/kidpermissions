@@ -1,0 +1,6 @@
+{
+  "never": [
+    { "recipients": ["lgl"], "reason": "Child records never go to the donor CRM." },
+    { "recipients": ["district"], "reason": "CBE has no signed data agreement with Orchard School District." }
+  ]
+}

@@ -32,3 +32,12 @@ Most of the CBE Data Portal prototype is useful to CBE but not new: records, hou
 
 - Ron publishes to npm.
 - The CBE prototype’s `public/trust.js` still runs its own logic. Moving it onto this package is a separate step.
+
+## Follow up: README explains what it’s for
+
+Ron asked that the README say plainly what the tool does and what it can be used for.
+
+- The README now opens with a one-sentence definition and a line on what kind of software it is.
+- New sections: The problem it solves, What it does and What you can use it for. The last one replaces the short Where it fits list with seven situations: sharing between schools and after school programs, partner referrals, pickup and authorized adults, shares that need two approvals, keeping child records out of the wrong systems, answering families, funders and auditors, and community information exchanges.
+- The reasons a request can be refused are now a list.
+- Prosekeep, public service profile: 0 findings. Long sentences that plain-language-default flagged were split. Its remaining flags come from bold labels being read as part of the next sentence.

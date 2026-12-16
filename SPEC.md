@@ -1,10 +1,10 @@
 # Record format, version 0.1
 
-This document defines the records that `kidpermissions` reads and writes. Any program can read and write them. The format string is `kidpermissions/0.1`.
+This document defines the log that kidpermissions reads and writes, so any program can read and check one. The format string is `kidpermissions/0.1`.
 
 ## The log
 
-A ledger is a list of entries, stored as JSON Lines: one JSON object per line, oldest first. Each entry records one event. Entries are never edited or removed. To change something, add a new entry.
+A log is a list of entries stored as JSON Lines, with one JSON object per line and the oldest first. Each entry records one event. Entries are never edited or removed. To change something, add a new entry.
 
 Every entry has these fields:
 
@@ -17,11 +17,11 @@ Every entry has these fields:
 | `prev` | The `hash` of the entry before it. The first entry uses 64 zeros. |
 | `hash` | The entry’s fingerprint, described below. |
 
-People, organizations and systems are named by IDs chosen by whoever runs the ledger, such as `C-041` or `bb2s`. The format doesn’t define a directory of names.
+Whoever keeps the log chooses the IDs for people, organizations and systems, such as `C-041` or `bb2s`. The format has no directory of names.
 
 ### Fingerprints
 
-To compute `hash`, take the entry without its `hash` field, write it as JSON with every object’s keys sorted and no spaces, and take the SHA-256 of that text, written as 64 lowercase hex characters. Removing, reordering or editing any entry breaks every fingerprint after it. This is the same scheme `authorityy` uses for AUTHORITIES.md records, so either tool can check the other’s logs.
+To compute `hash`, write the entry without its `hash` field as JSON, with every object’s keys sorted and no spaces. The hash is the SHA-256 of that text in 64 lowercase hexadecimal characters. Editing, removing or moving any entry breaks every fingerprint after it. authorityy uses the same method, so either tool can check the other’s logs.
 
 ## Entry types
 
@@ -43,7 +43,7 @@ To compute `hash`, take the entry without its `hash` field, write it as JSON wit
 | Field | Meaning |
 | --- | --- |
 | `grant` | The grant this proof supports. |
-| `evidence` | The kind of document checked, such as a birth certificate or a court order. Keep the document itself elsewhere. |
+| `evidence` | The kind of document checked, such as a birth certificate or a court order. Keep the document itself somewhere else. |
 | `checkedBy` | The person who checked it. |
 
 ### `revoke`: a grant ends
@@ -51,7 +51,7 @@ To compute `hash`, take the entry without its `hash` field, write it as JSON wit
 | Field | Meaning |
 | --- | --- |
 | `grant` | The grant that ends. |
-| `reason` | Optional plain words. |
+| `reason` | Optional. Why the grant ends. |
 
 ### `consent`: an agreement to share information
 
@@ -105,8 +105,8 @@ Any required party may withdraw. Sharing stops at once. Every recipient that rec
 
 A request is one of two kinds:
 
-- **A data request** asks to receive information: `{ "from", "subject", "data": [...], "purpose" }`.
-- **An action request** asks whether someone may act for a person: `{ "from", "subject", "action", "actor" }`, for example whether a caregiver may pick up a child.
+- A data request asks to receive information: `{ "from", "subject", "data": [...], "purpose" }`.
+- An action request asks whether an adult may act for a person, such as pick up a child: `{ "from", "subject", "action", "actor" }`.
 
 ## How requests are answered
 
@@ -120,26 +120,27 @@ A data request gets `yes` only when one consent meets every condition:
 6. No party has withdrawn it.
 7. It hasn’t expired.
 
-The answer is `no` otherwise. The rule names the most specific reason: withdrawn and by whom, expired and when, still waiting for a named party, a field not covered or no consent for that recipient.
+Otherwise the answer is `no`, and the rule gives the most specific reason. It names who withdrew the consent and when, when it expired, which party hasn’t approved, which field it doesn’t cover or that no consent covers that recipient. Dates in rules use AP style, such as Sept. 8, 2026.
 
 An action request gets:
 
-- `no` when the asker has no active consent for the subject. A program can ask about pickup only for children whose families share with it.
+- `no` when the organization asking has no active consent for the subject. A program can ask only about children whose families share with it.
 - `no` when no active grant gives the actor that scope.
 - `not_confirmed` when the grant requires proof and no proof is on file.
-- `yes` otherwise. The rule names the grant’s source and the proof.
+- `yes` otherwise. The rule names the grant, who gave it, where it came from and who checked proof.
 
-A ledger can also carry a policy that refuses some requests outright, such as never sending child records to a donor CRM. A policy refusal is a `no` whose rule names the policy.
+Whoever keeps the log can also set a policy that refuses some requests no matter what a consent says, such as any request from a donor database. A policy refusal is a `no`, and its rule is the policy’s reason.
 
 ## Withdrawals
 
-When a consent is withdrawn, each recipient falls into one of two groups:
+When a consent is withdrawn, a recipient owes a `confirm` entry if at least one `yes` decision sent it information under that consent. A recipient that received nothing owes no confirmation.
 
-- **It received information.** At least one `yes` decision relied on this consent. The recipient owes a `confirm` entry.
-- **It received nothing.** No `confirm` is needed.
+A withdrawal stays open until every recipient that received information has confirmed.
 
-A withdrawal is open until every recipient that received information has confirmed.
+## Checking a log
+
+A log passes when every fingerprint matches, every `seq` follows the one before it and every entry follows the rules for the entries before it. Each `decision` must give the answer that the rules give for the log up to that entry.
 
 ## Versioning
 
-Readers ignore fields they don’t know. A later version may add entry types. A reader that meets an unknown type keeps it in the chain and skips it when answering requests.
+Software that reads a log ignores fields it doesn’t know. A later version may add entry types. Software that finds an unknown type keeps it in the log and skips it when answering requests.

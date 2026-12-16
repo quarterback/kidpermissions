@@ -21,16 +21,16 @@ test("a covered request gets yes with the consent behind it", () => {
   const d = l.check({ from: "bb2s", subject: "C-041", data: ["name", "grade"] }, T("12-15"));
   assert.equal(d.answer, "yes");
   assert.equal(d.consent, "enroll");
-  assert.match(d.rule, /approved by Alex Bell on 2026-09-08\. Ends 2027-06-12/);
+  assert.match(d.rule, /allows this\. Alex Bell approved it Sept\. 8, 2026\. It ends June 12, 2027\./);
 });
 
 test("requests outside the consent get the most specific no", () => {
   const l = base();
   assert.match(l.check({ from: "pdxjazz", subject: "C-041", data: ["name"] }, T("12-15")).rule, /No consent covers sharing Mika’s information with PDX Jazz/);
   assert.match(l.check({ from: "bb2s", subject: "C-041", data: ["name", "school"] }, T("12-15")).rule, /doesn’t cover school/);
-  assert.match(l.check({ from: "bb2s", subject: "C-041", data: ["name"], purpose: "fundraising" }, T("12-15")).rule, /is for program enrollment, not fundraising/);
+  assert.match(l.check({ from: "bb2s", subject: "C-041", data: ["name"], purpose: "fundraising" }, T("12-15")).rule, /allows sharing for program enrollment only/);
   assert.match(l.check({ from: "bb2s", subject: "C-041", data: ["name"] }, T("12-31")).answer, /yes/);
-  assert.match(l.check({ from: "bb2s", subject: "C-041", data: ["name"] }, "2027-06-13T00:00:00Z").rule, /ended on 2027-06-12/);
+  assert.match(l.check({ from: "bb2s", subject: "C-041", data: ["name"] }, "2027-06-13T00:00:00Z").rule, /ended June 12, 2027/);
 });
 
 test("policy refusals win over consent", () => {
@@ -58,7 +58,7 @@ test("withdrawal stops sharing and waits for recipients that received data", () 
   l.append({ type: "withdraw", consent: "enroll", party: "family", by: "A-001", at: T("12-16") });
   const d = l.check({ from: "bb2s", subject: "C-041", data: ["name"] }, T("12-16"));
   assert.equal(d.answer, "no");
-  assert.match(d.rule, /Alex Bell withdrew consent enroll on 2026-12-16/);
+  assert.match(d.rule, /Alex Bell withdrew consent enroll Dec\. 16, 2026/);
   assert.deepEqual(l.openWithdrawals().map((w) => w.waitingOn), [["bb2s"]]);
   assert.throws(() => l.append({ type: "approve", consent: "enroll", party: "family", by: "A-001" }), LedgerError);
   l.append({ type: "confirm", consent: "enroll", recipient: "bb2s", by: "bb2s-staff", at: T("12-17") });
@@ -81,14 +81,14 @@ test("action requests need a link, a grant with the scope and proof when require
   const ask = (from, actor, action = "pickup") => l.check({ from, subject: "C-041", action, actor }, T("12-15"));
   assert.match(ask("pdxjazz", "A-001").rule, /has no active consent for Mika/);
   assert.equal(ask("bb2s", "A-001").answer, "yes");
-  assert.match(ask("bb2s", "A-001").rule, /Proof: School enrollment form, checked by dana/);
+  assert.match(ask("bb2s", "A-001").rule, /dana checked proof Sept\. 8, 2026: School enrollment form/);
   assert.equal(ask("bb2s", "A-009").answer, "not_confirmed");
   assert.match(ask("bb2s", "A-009").rule, /came from Parkside Soccer referral REF-406/);
-  assert.match(ask("bb2s", "A-777").rule, /has no pickup permission/);
+  assert.match(ask("bb2s", "A-777").rule, /doesn’t have pickup permission/);
   l.append({ type: "proof", grant: "g2", evidence: "Birth certificate", checkedBy: "dana", by: "dana" });
   assert.equal(ask("bb2s", "A-009").answer, "yes");
   l.append({ type: "revoke", grant: "g2", by: "A-001" });
-  assert.match(ask("bb2s", "A-009").rule, /Grant g2 was revoked/);
+  assert.match(ask("bb2s", "A-009").rule, /Alex Bell revoked grant g2/);
 });
 
 test("entries that don’t fit the log are refused", () => {
@@ -105,7 +105,7 @@ test("the chain catches edits, removals and answers that don’t follow the rule
   assert.equal(l.verify().ok, true);
 
   const edited = Ledger.fromJSONL(l.toJSONL().replace("emergency_contact", "home_address"));
-  assert.match(edited.verify().problems.join(" "), /doesn’t match its own fingerprint/);
+  assert.match(edited.verify().problems.join(" "), /doesn’t match its fingerprint/);
 
   const lines = l.toJSONL().trim().split("\n");
   const removed = Ledger.fromJSONL([lines[0], ...lines.slice(2)].join("\n"));
@@ -117,7 +117,16 @@ test("the chain catches edits, removals and answers that don’t follow the rule
   early.append({ type: "decision", request: { from: "r", subject: "s", data: ["name"] }, answer: "yes", rule: "trust me", by: "gate", at: T("12-02") });
   const report = early.verify();
   assert.equal(verifyChain(early.entries).ok, true);
-  assert.match(report.problems.join(" "), /recorded yes, but the log up to that point gives no/);
+  assert.match(report.problems.join(" "), /records the answer yes\. The entries before it give no/);
+});
+
+test("dates read in AP style", async () => {
+  const { apDate, apDateTime } = await import("../dist/index.js");
+  assert.equal(apDate("2026-09-08T12:00:00Z"), "Sept. 8, 2026");
+  assert.equal(apDate("2027-06-12"), "June 12, 2027");
+  assert.equal(apDateTime("2026-12-15T09:03:00.000Z"), "Dec. 15, 2026, 9:03 a.m. UTC");
+  assert.equal(apDateTime("2026-12-15T15:00:00Z"), "Dec. 15, 2026, 3 p.m. UTC");
+  assert.equal(apDateTime("2026-12-15T12:00:00Z"), "Dec. 15, 2026, noon UTC");
 });
 
 test("logs round-trip through JSON Lines and replay to the same answers", () => {

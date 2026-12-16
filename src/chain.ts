@@ -45,9 +45,9 @@ export function verifyChain(entries: Array<Record<string, unknown>>): ChainRepor
   let prev = GENESIS;
   entries.forEach((e, i) => {
     const where = `Entry ${i + 1}`;
-    if (e.seq !== i + 1) problems.push(`${where} has number ${String(e.seq)}; expected ${i + 1}. An entry was removed or reordered.`);
-    if (e.prev !== prev) problems.push(`${where} doesn’t point at the entry before it. The history was changed.`);
-    if (e.hash !== entryHash(e)) problems.push(`${where} doesn’t match its own fingerprint. Its contents were edited.`);
+    if (e.seq !== i + 1) problems.push(`${where} is numbered ${String(e.seq)} instead of ${i + 1}. An entry was removed or moved.`);
+    if (e.prev !== prev) problems.push(`${where} doesn’t link to the entry before it. An entry before it was changed.`);
+    if (e.hash !== entryHash(e)) problems.push(`${where} doesn’t match its fingerprint. It was edited.`);
     prev = String(e.hash);
   });
   const last = entries[entries.length - 1];

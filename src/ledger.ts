@@ -2,6 +2,7 @@
 // Entries are only ever added. Every answer is computed from the entries, so
 // replaying the same log always gives the same answers.
 import { link, verifyChain, type ChainReport } from "./chain.js";
+import { apDate } from "./format.js";
 import type {
   ActionRequest,
   Body,
@@ -31,7 +32,7 @@ export interface LedgerOptions {
 type Moment = Date | string;
 
 const isData = (r: Request): r is DataRequest => Array.isArray((r as DataRequest).data);
-const day = (iso: string) => iso.slice(0, 10);
+const day = apDate;
 /** A date with no time ends at the close of that day, UTC. */
 const endOf = (value: string) => Date.parse(value.length === 10 ? value + "T23:59:59.999Z" : value);
 const ms = (when: Moment) => (typeof when === "string" ? Date.parse(when) : when.getTime());
@@ -61,7 +62,7 @@ export class Ledger {
         try {
           return JSON.parse(line) as Entry;
         } catch {
-          throw new LedgerError(`Line ${i + 1} isn’t valid JSON. The log may have been edited by hand.`);
+          throw new LedgerError(`Line ${i + 1} isn’t valid JSON.`);
         }
       });
     return new Ledger(entries, options);
@@ -71,7 +72,8 @@ export class Ledger {
     return this.entries.map((e) => JSON.stringify(e)).join("\n") + (this.entries.length ? "\n" : "");
   }
 
-  private name(id: string): string {
+  /** The display name for an ID, or the ID when it has none. */
+  name(id: string): string {
     return this.names[id] ?? id;
   }
 
@@ -204,7 +206,7 @@ export class Ledger {
     const approvals = this.approvalsOf(c.id);
     const who = list([...new Set(approvals.map((a) => this.name(a.by)))]);
     const when = approvals.length ? day(approvals[approvals.length - 1].at) : day((c as Entry).at);
-    return `Consent ${c.id}, approved by ${who} on ${when}. ${c.expires ? "Ends " + day(c.expires) : "Lasts until withdrawn"}.`;
+    return `Consent ${c.id} allows this. ${who} approved it ${when}. ${c.expires ? "It ends " + day(c.expires) : "It lasts until someone withdraws it"}.`;
   }
 
   private checkData(req: DataRequest, now: Moment): Decision {
@@ -229,7 +231,7 @@ export class Ledger {
       return {
         request: req,
         answer: "no",
-        rule: `Consent ${best.id} is for ${best.purpose}, not ${req.purpose}.`,
+        rule: `Consent ${best.id} allows sharing for ${best.purpose} only.`,
         consent: best.id,
       };
     }
@@ -241,10 +243,10 @@ export class Ledger {
     const state = this.status(latest.id, now);
     if (state === "withdrawn") {
       const w = this.withdrawalOf(latest.id)!;
-      return { request: req, answer: "no", rule: `${this.name(w.by)} withdrew consent ${latest.id} on ${day(w.at)}.`, consent: latest.id };
+      return { request: req, answer: "no", rule: `${this.name(w.by)} withdrew consent ${latest.id} ${day(w.at)}.`, consent: latest.id };
     }
     if (state === "expired")
-      return { request: req, answer: "no", rule: `Consent ${latest.id} ended on ${day(latest.expires!)}.`, consent: latest.id };
+      return { request: req, answer: "no", rule: `Consent ${latest.id} ended ${day(latest.expires!)}.`, consent: latest.id };
     const waiting = this.receipt(latest.id, now).waitingFor.map((p) => this.name(p));
     return { request: req, answer: "no", rule: `Consent ${latest.id} is waiting for approval from ${list(waiting)}.`, consent: latest.id };
   }
@@ -260,7 +262,7 @@ export class Ledger {
       return {
         request: req,
         answer: "no",
-        rule: `${from} has no active consent for ${subject}. Answers go only to recipients the family shares with.`,
+        rule: `${from} has no active consent for ${subject}.`,
       };
 
     const grants = this.authority(req.actor, req.subject, now).filter((a) => a.grant.scopes.includes(req.action));
@@ -271,10 +273,10 @@ export class Ledger {
         return {
           request: req,
           answer: "no",
-          rule: `Grant ${ended.grant.id} was revoked on ${day(ended.revoked!.at)}.`,
+          rule: `${this.name(ended.revoked!.by)} revoked grant ${ended.grant.id} ${day(ended.revoked!.at)}.`,
           grant: ended.grant.id,
         };
-      return { request: req, answer: "no", rule: `${actor} has no ${req.action} permission for ${subject}.` };
+      return { request: req, answer: "no", rule: `${actor} doesn’t have ${req.action} permission for ${subject}.` };
     }
     const ok = live.find((a) => a.counts);
     if (!ok) {
@@ -288,12 +290,12 @@ export class Ledger {
     }
     const g = ok.grant;
     const proof = ok.proof
-      ? ` Proof: ${ok.proof.evidence}, checked by ${this.name(ok.proof.checkedBy)} on ${day(ok.proof.at)}.`
+      ? ` ${this.name(ok.proof.checkedBy)} checked proof ${day(ok.proof.at)}: ${ok.proof.evidence}.`
       : "";
     return {
       request: req,
       answer: "yes",
-      rule: `Grant ${g.id} from ${this.name(g.grantedBy)}, through ${g.source}.${proof}`,
+      rule: `Grant ${g.id} allows this. ${this.name(g.grantedBy)} gave it through ${g.source}.${proof}`,
       grant: g.id,
     };
   }
@@ -320,13 +322,13 @@ export class Ledger {
     const need = (ok: unknown, message: string) => {
       if (!ok) throw new LedgerError(message);
     };
-    need(typeof b.by === "string" && b.by.length > 0, "Every entry needs a `by`: who recorded it.");
+    need(typeof b.by === "string" && b.by.length > 0, "Every entry needs `by`, the person or system that recorded it.");
     switch (b.type) {
       case "grant":
         need(b.id && !this.grant(b.id), `Grant ID ${b.id} is missing or already used.`);
         need(b.actor && b.subject && b.grantedBy && b.source, "A grant needs actor, subject, grantedBy and source.");
         need(Array.isArray(b.scopes) && b.scopes.length, "A grant needs at least one scope.");
-        need(b.proof === "required" || b.proof === "not_required", "A grant’s proof is `required` or `not_required`.");
+        need(b.proof === "required" || b.proof === "not_required", "Set a grant’s `proof` to `required` or `not_required`.");
         return;
       case "proof": {
         const g = this.grant(b.grant);
@@ -350,7 +352,7 @@ export class Ledger {
         const c = this.consent(b.consent);
         need(c, `No consent with ID ${b.consent}.`);
         need(c!.requires.includes(b.party), `${b.party} isn’t a required party for consent ${b.consent}.`);
-        need(!this.withdrawalOf(b.consent), `Consent ${b.consent} was withdrawn. Record a new consent instead.`);
+        need(!this.withdrawalOf(b.consent), `Consent ${b.consent} was withdrawn. Add a new consent instead.`);
         need(!this.approvalsOf(b.consent).some((a) => a.party === b.party), `${b.party} already approved consent ${b.consent}.`);
         return;
       }
@@ -388,14 +390,14 @@ export class Ledger {
           const again = replay.check(e.request, e.at);
           if (again.answer !== e.answer)
             report.problems.push(
-              `Entry ${i + 1} recorded ${e.answer}, but the log up to that point gives ${again.answer}: ${again.rule}`,
+              `Entry ${i + 1} records the answer ${e.answer}. The entries before it give ${again.answer}: ${again.rule}`,
             );
         }
         if (["grant", "proof", "revoke", "consent", "approve", "withdraw", "confirm", "decision"].includes(e.type))
           replay.append(body as Body);
         else replay.entries.push(e);
       } catch (err) {
-        report.problems.push(`Entry ${i + 1} (${e.type}) doesn’t fit the entries before it: ${(err as Error).message}`);
+        report.problems.push(`Entry ${i + 1} (${e.type}) breaks a rule: ${(err as Error).message}`);
         replay.entries.push(e);
       }
     });

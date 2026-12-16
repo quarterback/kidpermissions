@@ -1,63 +1,54 @@
 # kidpermissions
 
-kidpermissions keeps track of who is allowed to share information about a child, with whom, for what, and on whose say so. Organizations that work with the same children and families use it to decide each request to share information. It also shows later why each answer was given, and it makes sure a family’s withdrawal reaches everyone who got their information.
+kidpermissions is a JavaScript library and command line tool for programs that share information about children. You use it to record what a family agreed to share and with which organizations, which adults may act for each child, and every request to share. Each request gets a yes or no with the reason in a sentence your staff can read.
 
-It is a small JavaScript library and command line tool. It runs in Node and in the browser with no dependencies. Everything goes into a plain log file that follows an open format.
+When a family withdraws consent, kidpermissions keeps a list of every organization that received information under it until each one confirms it deleted that information.
 
-## The problem it solves
-
-Programs that serve children share information with each other all the time. A youth program sends attendance to a partner, a school sends grades to a tutoring program, a referral agency sends a parent’s phone number to a soccer league. Each share is supposed to rest on two things: a family that agreed to it, and an adult with the right to act for the child.
-
-Most systems keep those two things as a checkbox and a signature on file. Later someone asks who agreed to a share and when. A family pulls out, and someone asks whether the partner deleted the child’s records. A grandparent shows up for pickup and someone asks who said she could. The answers live in email threads and in the memory of whoever was at the front desk that day.
-
-## What it does
-
-**Records who can act for a child, and how anyone knows.** A permission (a grant) names the adult, the child, what the adult may do (apply, pick up, be contacted), who gave the permission and where it came from, such as a signup form or a partner’s referral. When proof is required, the permission doesn’t count until someone records the proof they checked, like a school enrollment form or a birth certificate.
-
-**Records consent the way the family saw it.** Each consent keeps the exact wording the family agreed to, the pieces of information it covers, which organizations may receive them, the purpose, the end date and every party that has to approve. A consent that needs both the family and a partner program stays on hold until both approve.
-
-**Answers every request with the reason.** Ask whether PDX Jazz can have Mika’s attendance hours and you get yes, no or not confirmed, plus a sentence a person can read. A yes names the consent behind it, who approved it and when it ends. A no gives the most specific reason it can, such as:
-
-- no consent covers that organization
-- the consent doesn’t cover a piece of information asked for
-- the request is for a different purpose
-- the consent is still waiting on someone’s approval
-- the family withdrew it on a given date
-- it expired
-- your own policy refuses it
-- nobody has checked proof for the adult yet
-
-**Follows a withdrawal to the end.** When a family withdraws consent, sharing stops at once. Every organization that actually received information under that consent owes a confirmation that it deleted its copies, and the withdrawal stays open until each one confirms. Organizations that never received anything owe nothing.
-
-**Keeps a record that shows tampering.** Everything goes into a log that only grows. Each entry carries a fingerprint of itself and of the entry before it, so editing, removing or reordering an entry shows up when the log is checked. Checking also replays the log against the rules. A recorded yes that the rules wouldn’t have given at that moment gets flagged, even when the fingerprints are intact.
-
-kidpermissions stores the permissions and the history of every answer. The children’s records themselves stay in the systems you already use.
+kidpermissions keeps permissions and answers. The records you share stay in the systems you already use.
 
 ## What you can use it for
 
-**Sharing attendance and grades between schools and after school programs.** A district shares attendance and grades with a lead agency, which passes some of it to partner programs. kidpermissions checks each pass against what the family agreed to and keeps a record that matches the district’s data sharing agreement.
-
-**Partner referrals.** A family signs up through one organization and gets referred to three others. One consent can cover several organizations, each request is checked against it, and a withdrawal reaches all of them.
-
-**Pickup and authorized adults.** Front desk staff can check whether an adult may pick up a child, and see who gave that permission and what proof was checked. An adult who came in through a referral stays unconfirmed until someone checks proof.
-
-**Information that needs two approvals.** Some shares need the family and the program that holds the information to both agree, such as one partner passing a child’s hours to another. The share stays on hold until both have approved.
-
-**Keeping child records out of the wrong systems.** Your own rules can refuse certain requests no matter what a consent says. For example, child records never go to the donor database, or nothing goes to a district without a signed agreement.
-
-**Answering families, funders and auditors.** For any child you can print every consent, who approved it and when, every request and its answer, and whether each organization confirmed deletion after a withdrawal.
-
-**Community information exchanges and referral networks.** Networks where many organizations share one family’s information can use the open format to keep a single history of consent and every request against it.
+- Check a partner program’s request before you send a child’s attendance or grades.
+- Check whether an adult may pick up a child, and see who gave that permission and what proof staff checked.
+- Hold a share until every required party approves, such as the family and the program that holds the information.
+- Refuse some requests no matter what a consent says, such as any request from a donor database.
+- Show a family, funder or school district what you shared, when you shared it and why.
+- Follow a withdrawal until every organization that received information confirms it deleted it.
 
 ## Install
 
+You need Node.js 20 or later. The library also runs in browsers and has no dependencies.
+
 ```
-npm install kidpermissions
+npm install github:quarterback/kidpermissions
 ```
 
-It has no runtime dependencies and runs in Node 20 or later and in the browser.
+## How it works
 
-## Use it in code
+kidpermissions writes everything to a log file. Each line is one entry, and entries are never changed or removed. To change something, you add a new entry.
+
+| Entry | What it records |
+| --- | --- |
+| `grant` | An adult may act for a child, such as to apply, pick up or be contacted. It names who gave the permission and where it came from, such as a signup form or a referral. |
+| `proof` | A staff member checked a document that supports a grant, such as a birth certificate. A grant that requires proof doesn’t count until proof is on file. |
+| `revoke` | A grant ends. |
+| `consent` | What a family agreed to share: the exact wording they saw, the pieces of information, who may receive them, the purpose, the end date and who must approve. |
+| `approve` | One required party approved a consent. Sharing starts when every required party has approved. |
+| `withdraw` | A party withdrew a consent. Sharing stops right away. |
+| `confirm` | An organization confirmed it deleted what it received under a withdrawn consent. |
+| `decision` | A request and its answer, with the reason. |
+
+A request to receive information gets a yes only when one consent covers the organization asking, every piece of information requested and the purpose. Every required party must have approved that consent, and it can’t be withdrawn or expired. Otherwise the answer is no, with the most specific reason, for example:
+
+- Consent hours-C041 is waiting for approval from Building Blocks 2 Success.
+- Consent enroll-C041 doesn’t cover school.
+- Alex Bell withdrew consent hours-C041 Dec. 15, 2026.
+
+A request about an adult, such as a pickup, gets a yes when the adult has a grant for that action. The organization asking must also have an active consent for the child. If the grant requires proof and nobody has checked it, the answer is not confirmed.
+
+Each entry also holds a fingerprint of itself and of the entry before it. If anyone edits, removes or moves an entry, the `verify` command finds it. `verify` also replays the log against the rules. It catches a recorded yes that the rules wouldn’t have given at that time.
+
+## Use it in your code
 
 ```js
 import { Ledger } from "kidpermissions";
@@ -82,24 +73,33 @@ ledger.append({
 ledger.append({ type: "approve", consent: "hours-C041", party: "family", by: "A-001" });
 
 ledger.check({ from: "pdxjazz", subject: "C-041", data: ["attendance_hours"] });
-// { answer: "no", rule: "Consent hours-C041 is waiting for approval from BB2S.", ... }
+// answer: "no", rule: "Consent hours-C041 is waiting for approval from BB2S."
 
 ledger.append({ type: "approve", consent: "hours-C041", party: "bb2s", by: "bb2s" });
 ledger.decide({ from: "pdxjazz", subject: "C-041", data: ["attendance_hours"] }, "gate");
-// answer: "yes", recorded in the log
+// answer: "yes", added to the log
 
 ledger.append({ type: "withdraw", consent: "hours-C041", party: "family", by: "A-001" });
 ledger.openWithdrawals();
 // [{ consent: "hours-C041", waitingOn: ["pdxjazz"], ... }]
 ```
 
-`check` answers without recording anything. `decide` answers and records the answer, which is what makes a recipient owe a confirmation later. Use `decide` at the point where information actually leaves.
+`check` answers a request without adding anything to the log. Call `decide` at the moment information leaves your system, because it adds the answer to the log. An organization owes a deletion confirmation only if a recorded yes sent it information.
 
-Other methods: `status`, `receipt`, `consentsAbout`, `authority`, `verify`, `toJSONL` and `Ledger.fromJSONL`.
+Other methods:
+
+| Method | What it returns |
+| --- | --- |
+| `status(consentId)` | `waiting`, `active`, `withdrawn` or `expired` |
+| `receipt(consentId)` | The consent, its approvals, any withdrawal and where each organization stands |
+| `consentsAbout(subject)` | Every consent about a person, newest first |
+| `authority(actor, subject)` | The adult’s grants for that child and whether each one counts |
+| `verify()` | Problems found in the log, if any |
+| `toJSONL()`, `Ledger.fromJSONL(text)` | The log as text, and back |
 
 ## Use it from the command line
 
-The log is a JSON Lines file, one entry per line.
+The log is a text file with one entry per line.
 
 ```
 kidpermissions verify  log.jsonl
@@ -111,21 +111,21 @@ kidpermissions receipt log.jsonl hours-C041
 kidpermissions open    log.jsonl
 ```
 
-`check` exits with 0 for yes, 1 for no and 2 for not confirmed, so a script can act on the answer. Add `--record --by NAME` to record it. `--names` and `--policy` take JSON files.
+`check` exits with 0 for yes, 1 for no and 2 for not confirmed, so a script can act on the answer. Add `--record --by NAME` to add the answer to the log. Use `--names` and `--policy` to load display names and refusal rules from JSON files.
 
-## The example
+## Example
 
-`examples/cbe` holds a fictional run of the CBE Data Portal prototype: a family signup with checked proof, a partner referral waiting on proof, a consent that needs both a family and a partner program, two requests refused by policy and a withdrawal still waiting on PDX Jazz. All names and IDs are made up.
+The `examples/cbe` folder holds a log of 20 entries built from the CBE Data Portal prototype. All names and IDs are made up. It includes a pickup permission waiting on proof and a consent that needs two approvals. It also has two requests refused by policy and a withdrawal still waiting on PDX Jazz.
 
 ```
 npm run build
 node examples/cbe/build.mjs
-node dist/cli.js open examples/cbe/log.jsonl
+node dist/cli.js open examples/cbe/log.jsonl --names examples/cbe/names.json
 ```
 
-## The format
+## Log format
 
-[SPEC.md](SPEC.md) defines the log format, the fingerprints and the answering rules, so other tools can read and check a log without this package. The fingerprints use the same scheme as [authorityy](https://www.npmjs.com/package/authorityy), and authorityy’s checker verifies a kidpermissions log as written.
+[SPEC.md](SPEC.md) defines the log format, the fingerprints and the rules for answering requests. Other software can read and check a log without this package. The fingerprints use the same method as [authorityy](https://www.npmjs.com/package/authorityy), and authorityy can check a kidpermissions log.
 
 ## License
 

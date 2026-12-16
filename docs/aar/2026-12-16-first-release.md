@@ -41,3 +41,7 @@ Ron asked that the README say plainly what the tool does and what it can be used
 - New sections: The problem it solves, What it does and What you can use it for. The last one replaces the short Where it fits list with seven situations: sharing between schools and after school programs, partner referrals, pickup and authorized adults, shares that need two approvals, keeping child records out of the wrong systems, answering families, funders and auditors, and community information exchanges.
 - The reasons a request can be refused are now a list.
 - Prosekeep, public service profile: 0 findings. Long sentences that plain-language-default flagged were split. Its remaining flags come from bold labels being read as part of the next sentence.
+
+## Follow up: install from GitHub
+
+- Added a `prepare` script that builds the package, so `npm install github:quarterback/kidpermissions` works before the npm release. ronbronson.dev uses that command until 0.1.0 is on npm.

@@ -1,10 +1,10 @@
 # kidpermissions
 
-kidpermissions is a JavaScript library and command line tool for programs that share information about children. You use it to record what a family agreed to share and with which organizations, which adults may act for each child, and every request to share. Each request gets a yes or no with the reason in a sentence your staff can read.
+kidpermissions is a JavaScript library and command line tool for programs that share information about children. It records which adults may act for each child, what each family agreed to share and with which organizations, and every request to share. Each request gets an answer of yes, no or not confirmed, with the reason in a sentence your staff can read.
 
 When a family withdraws consent, kidpermissions keeps a list of every organization that received information under it until each one confirms it deleted that information.
 
-kidpermissions keeps permissions and answers. The records you share stay in the systems you already use.
+Children’s records stay in the systems you already use. kidpermissions keeps only the permissions and the answers.
 
 ## What you can use it for
 
@@ -13,13 +13,12 @@ kidpermissions keeps permissions and answers. The records you share stay in the 
 - Hold a share until every required party approves, such as the family and the program that holds the information.
 - Refuse some requests no matter what a consent says, such as any request from a donor database.
 - Show a family, funder or school district what you shared, when you shared it and why.
-- Follow a withdrawal until every organization that received information confirms it deleted it.
 
 ## Install
 
 You need Node.js 20 or later. The library also runs in browsers and has no dependencies.
 
-```
+```sh
 npm install github:quarterback/kidpermissions
 ```
 
@@ -99,9 +98,7 @@ Other methods:
 
 ## Use it from the command line
 
-The log is a text file with one entry per line.
-
-```
+```sh
 kidpermissions verify  log.jsonl
 kidpermissions check   log.jsonl --from pdxjazz --subject C-041 --data attendance_hours
 kidpermissions check   log.jsonl --from parkside --subject C-301 --action pickup --actor A-009
@@ -113,11 +110,11 @@ kidpermissions open    log.jsonl
 
 `check` exits with 0 for yes, 1 for no and 2 for not confirmed, so a script can act on the answer. Add `--record --by NAME` to add the answer to the log. Use `--names` and `--policy` to load display names and refusal rules from JSON files.
 
-## Example
+## Try the example data
 
 The `examples/cbe` folder holds a log of 20 entries built from the CBE Data Portal prototype. All names and IDs are made up. It includes a pickup permission waiting on proof and a consent that needs two approvals. It also has two requests refused by policy and a withdrawal still waiting on PDX Jazz.
 
-```
+```sh
 npm run build
 node examples/cbe/build.mjs
 node dist/cli.js open examples/cbe/log.jsonl --names examples/cbe/names.json
@@ -125,7 +122,7 @@ node dist/cli.js open examples/cbe/log.jsonl --names examples/cbe/names.json
 
 ## Log format
 
-[SPEC.md](SPEC.md) defines the log format, the fingerprints and the rules for answering requests. Other software can read and check a log without this package. The fingerprints use the same method as [authorityy](https://www.npmjs.com/package/authorityy), and authorityy can check a kidpermissions log.
+The [log format spec](SPEC.md) defines the log, the fingerprints and the rules for answering requests. Other software can read and check a log without this package. The fingerprints use the same method as [authorityy](https://www.npmjs.com/package/authorityy), and authorityy can check a kidpermissions log.
 
 ## License
 

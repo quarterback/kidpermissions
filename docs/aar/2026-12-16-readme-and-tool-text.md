@@ -22,3 +22,18 @@ The README read as AI writing. Rewrite it with the 18F content guide, AP style a
 - Prosekeep, public service profile: 0 findings on README and SPEC.
 - plain-language-default: long sentences outside tables split. Its remaining flags come from table rows read as one sentence.
 - Red Pen Editor: `inspect` finds no repeated sentences outside the code sample. Its `review` and `edit` steps need a local Ollama model, which this session doesn’t have, so the README was cut against Red Pen Editor’s brief by hand.
+
+## Follow up: Prosekeep review and Red Pen Editor apply
+
+Ron pointed out that his other editorial tools work here without a local model.
+
+- Ran `prosekeep review --profile public-service` and worked through its checklist and the 18F content standard by hand.
+- Wrote six edits from that review and applied them with `red-pen-editor apply`. All six were accepted. README went from 1,079 to 1,061 words.
+  - The intro said every request gets yes or no. Requests about adults can also be answered not confirmed, so it now says so.
+  - The line about where records live now says plainly that kidpermissions keeps only permissions and answers.
+  - Cut the last use case bullet, which repeated the intro paragraph on withdrawals.
+  - Cut "The log is a text file with one entry per line" from the command line section, which repeated How it works.
+  - "Example" heading is now "Try the example data."
+  - The spec link now reads "log format spec" in place of the file name.
+- Added `sh` labels to the shell code blocks.
+- Prosekeep: 0 findings. `npm test`: 11 of 11.

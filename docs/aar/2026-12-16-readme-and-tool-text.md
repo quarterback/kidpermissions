@@ -2,9 +2,9 @@
 
 Dec. 16, 2026 · `main`
 
-## What Ron asked for
+## Why
 
-The README read as AI writing. Rewrite it with the 18F content guide, AP style and Red Pen Editor, and fix the same problems anywhere in the tool’s own text.
+The README and the text the tool prints needed a plain language pass with the 18F content guide, AP style and Red Pen Editor.
 
 ## What changed
 
@@ -25,7 +25,7 @@ The README read as AI writing. Rewrite it with the 18F content guide, AP style a
 
 ## Follow up: Prosekeep review and Red Pen Editor apply
 
-Ron pointed out that his other editorial tools work here without a local model.
+Prosekeep's review mode and Red Pen Editor's `apply` step both run without a local model.
 
 - Ran `prosekeep review --profile public-service` and worked through its checklist and the 18F content standard by hand.
 - Wrote six edits from that review and applied them with `red-pen-editor apply`. All six were accepted. README went from 1,079 to 1,061 words.

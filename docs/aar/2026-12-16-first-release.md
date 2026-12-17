@@ -2,9 +2,9 @@
 
 Dec. 16, 2026 · `main`
 
-## What Ron asked for
+## Why
 
-Most of the CBE Data Portal prototype is useful to CBE but not new: records, households, program lists and a tracker. The part that is new is the trust layer, where the portal keeps proof of who can act for a child, keeps dated consent in the family’s own wording, answers every request with the rule behind it and follows a withdrawal until every service confirms it deleted its copies. Ron asked for that part as a package he can publish and point to as the thing he built. He named it kidpermissions and it lives in quarterback/kidpermissions.
+The CBE Data Portal prototype has a trust layer. It keeps proof of who can act for a child, keeps dated consent in the family’s own wording, answers every request with the rule behind it and follows a withdrawal until every service confirms it deleted its copies. That layer is useful to any group of organizations sharing information about children, so it ships as its own package: kidpermissions, in quarterback/kidpermissions.
 
 ## What changed
 
@@ -30,12 +30,12 @@ Most of the CBE Data Portal prototype is useful to CBE but not new: records, hou
 
 ## Open
 
-- Ron publishes to npm.
+- Publish 0.1.0 to npm.
 - The CBE prototype’s `public/trust.js` still runs its own logic. Moving it onto this package is a separate step.
 
 ## Follow up: README explains what it’s for
 
-Ron asked that the README say plainly what the tool does and what it can be used for.
+The README now says plainly what the tool does and what it can be used for.
 
 - The README now opens with a one-sentence definition and a line on what kind of software it is.
 - New sections: The problem it solves, What it does and What you can use it for. The last one replaces the short Where it fits list with seven situations: sharing between schools and after school programs, partner referrals, pickup and authorized adults, shares that need two approvals, keeping child records out of the wrong systems, answering families, funders and auditors, and community information exchanges.

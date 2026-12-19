@@ -1,26 +1,22 @@
 # kidpermissions
 
-**kidpermissions helps youth programs check who can receive a child’s information, what they can receive and why.**
+**kidpermissions helps schools, camps and the companies that handle their records show what a family agreed to, who gave permission and when it changed.**
 
-Suppose you sign your child up for soccer and tutoring on the same form. You want the coach to have your phone number in case of an emergency. You want the tutor to see your child’s reading scores. The coach has no reason to see those scores.
+Your kid’s summer camp hires a company to host a private photo album for families. You give the camp permission to send your child’s photo to the company.
 
-## What staff can check
+Months later, the company asks the camp for the same photo to use in an ad. You want to see what you signed.
 
-Here’s how kidpermissions would answer three requests based on those choices.
+Camp staff can look up the exact wording on the form and see who approved it and when. For the ad, kidpermissions returns **no** and explains why. You agreed to share the photo only for the private album.
 
-| Request | Answer | Why |
-| --- | --- | --- |
-| The coach asks for your phone number in an emergency. | Yes | You agreed to share it with the team for emergencies. |
-| The tutor asks for reading scores to plan lessons. | Yes | You agreed to share the scores for tutoring. |
-| The coach asks for the same scores. | No | You gave that permission to the tutor only. |
+## When a family changes its mind
 
-If you stop sharing reading scores, the coach can still call you in an emergency. The next time the tutor asks for scores, the answer is **no**. Staff can also see whether the tutor has confirmed deleting any copies they already have.
+If you withdraw permission for the album, the next request under that agreement gets a **no**. The camp can still see why it approved the earlier request. It can also see whether the photo service has confirmed deleting its copy.
 
-Staff can also check who may pick up a child. If the program requires proof and no one has checked it yet, the answer is **not confirmed**. Staff can see what they still need to verify.
+The photo service has to delete its own copy. kidpermissions records the company’s reply. It can’t independently verify deletion.
 
-## Who can use it
+## Who can act for a child
 
-Developers can add kidpermissions to the registration software schools, camps and nonprofits already use. The tool records permissions and explains each decision. The program’s software controls access to the records. Recipients delete their own copies and report back.
+Listing a neighbor as an emergency contact gives the camp someone to call. Picking up your child takes separate permission. Staff can check who gave that permission, where it came from and whether it still applies. If the camp requires proof and staff haven’t checked it, the answer is **not confirmed**.
 
 [Install](#install) · [JavaScript example](#use-it-in-your-code) · [Command line](#use-it-from-the-command-line) · [Sample records](#try-the-example-data) · [Log format](SPEC.md)
 
@@ -34,7 +30,11 @@ npm install kidpermissions
 
 ## How it works
 
-The library keeps a log of permissions and decisions. To change a permission, add a new entry. The earlier entries show what staff knew when they made a decision.
+Developers can add this JavaScript library to registration software. Your application asks kidpermissions to check each request and must enforce the answer before sharing any records.
+
+The log shows which permissions were in effect when staff made a decision. This history is called **consent provenance**. To change a permission, add an entry. Earlier entries stay in the log.
+
+Use IDs and field names in the log. In the camp example, the log contains the field name `photo`. The photo itself stays in the system that stores it.
 
 | Entry | What it records |
 | --- | --- |
@@ -55,50 +55,52 @@ The `verify` command checks the links between log entries and replays decisions 
 
 ## Use it in your code
 
-This example uses the soccer and tutoring form above. It records both choices, checks a request from the coach and shows what staff need to follow up on when the family withdraws one permission.
+The camp compares two requests from the same company for the same photo. Only the purpose changes. After the family withdraws permission, the camp checks which company still owes a reply.
 
 ```js
 import { Ledger } from "kidpermissions";
 
 const ledger = new Ledger();
 
-function givePermission(id, recipient, field, purpose, wording) {
-  ledger.append({
-    type: "consent",
-    id,
-    subject: "child-1",
-    recipients: [recipient],
-    data: [field],
-    purpose,
-    wording,
-    requires: ["family"],
-    by: "registration",
-  });
-  ledger.append({ type: "approve", consent: id, party: "family", by: "parent-1" });
-}
+ledger.append({
+  type: "consent",
+  id: "album-1",
+  subject: "child-1",
+  recipients: ["photo-service"],
+  data: ["photo"],
+  purpose: "private album",
+  wording: "The camp may send my child’s photo to the photo service only for the private camp album.",
+  requires: ["family"],
+  by: "camp-registration",
+});
+ledger.append({
+  type: "approve", consent: "album-1", party: "family", by: "parent-1",
+});
 
-givePermission("soccer", "coach", "phone", "emergencies",
-  "Share my phone number with the soccer coach for emergencies.");
-givePermission("tutoring", "tutor", "reading_scores", "lesson planning",
-  "Share my child’s reading scores with the tutor to plan lessons.");
-
-const emergency = {
-  from: "coach", subject: "child-1", data: ["phone"], purpose: "emergencies"
-};
-const scores = {
-  from: "tutor", subject: "child-1", data: ["reading_scores"], purpose: "lesson planning"
+const request = {
+  from: "photo-service",
+  subject: "child-1",
+  data: ["photo"],
+  purpose: "private album",
 };
 
-console.log(ledger.check(emergency).answer); // yes
-console.log(ledger.check({ ...scores, from: "coach" }).answer); // no
+// Preview the answer for an ad.
+console.log(ledger.check({ ...request, purpose: "advertising" }).answer); // no
 
-// Simulate the program sharing scores with the tutor.
-console.log(ledger.decide(scores, "staff-1").answer); // yes
+// Record the decision for the album.
+console.log(ledger.decide(request, "camp-staff").answer); // yes
 
-ledger.append({ type: "withdraw", consent: "tutoring", party: "family", by: "parent-1" });
-console.log(ledger.check(scores).answer); // no
-console.log(ledger.check(emergency).answer); // yes
-console.log(ledger.openWithdrawals()[0].waitingOn); // ["tutor"]
+ledger.append({
+  type: "withdraw", consent: "album-1", party: "family", by: "parent-1",
+});
+console.log(ledger.check(request).answer); // no
+console.log(ledger.openWithdrawals()[0].waitingOn); // ["photo-service"]
+
+// Record the service’s reply after it reports deleting its copy.
+ledger.append({
+  type: "confirm", consent: "album-1", recipient: "photo-service", by: "service-staff",
+});
+console.log(ledger.openWithdrawals()); // []
 ```
 
 Use `check` to preview an answer without recording it. Use `decide` when your application is ready to share. It records the decision and the reason. Your application must check the answer before sending anything. The library treats a recorded yes for a data request as a transfer when it tracks deletion confirmations.

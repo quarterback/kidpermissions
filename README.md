@@ -1,26 +1,20 @@
 # kidpermissions
 
-**kidpermissions helps schools, camps and the companies that handle their records show what a family agreed to, who gave permission and when it changed.**
+kidpermissions is a JavaScript library for organizations that handle family records. It records what a family agreed to share, who may receive it and for what purpose.
 
-Your kid’s summer camp hires a company to host a private photo album for families. You give the camp permission to send your child’s photo to the company.
+Suppose you let your child’s camp send a photo to the company that hosts its private album. Months later, the company asks for the photo for an ad. Camp staff can check the wording you approved. The library flags the request because your permission covers only the album.
 
-Months later, the company asks the camp for the same photo to use in an ad. You want to see what you signed.
+## Withdrawing consent
 
-Camp staff can look up the exact wording on the form and see who approved it and when. For the ad, kidpermissions returns **no** and explains why. You agreed to share the photo only for the private album.
+If you withdraw permission, the library denies further requests under that agreement and keeps the record of the earlier approval. Staff can see whether the company has confirmed deleting its copy. The company handles deletion itself.
 
-## When a family changes its mind
+## Pickup permissions
 
-If you withdraw permission for the album, the next request under that agreement gets a **no**. The camp can still see why it approved the earlier request. It can also see whether the photo service has confirmed deleting its copy.
+You can list a neighbor as an emergency contact and decide separately whether they can pick up your child. Staff can check who authorized pickup and whether that permission still applies. If the camp requires proof, the library returns **not confirmed** until staff check it.
 
-The photo service has to delete its own copy. kidpermissions records the company’s reply. It can’t independently verify deletion.
+[Install](#installation) · [JavaScript example](#javascript-example) · [Command line](#command-line-tools) · [Sample records](#sample-records) · [Log format](SPEC.md)
 
-## Who can act for a child
-
-Listing a neighbor as an emergency contact gives the camp someone to call. Picking up your child takes separate permission. Staff can check who gave that permission, where it came from and whether it still applies. If the camp requires proof and staff haven’t checked it, the answer is **not confirmed**.
-
-[Install](#install) · [JavaScript example](#use-it-in-your-code) · [Command line](#use-it-from-the-command-line) · [Sample records](#try-the-example-data) · [Log format](SPEC.md)
-
-## Install
+## Installation
 
 Install [kidpermissions from npm](https://www.npmjs.com/package/kidpermissions) with Node.js 20 or later. The library also runs in browsers and has no runtime dependencies.
 
@@ -28,7 +22,7 @@ Install [kidpermissions from npm](https://www.npmjs.com/package/kidpermissions) 
 npm install kidpermissions
 ```
 
-## How it works
+## Permission records
 
 Developers can add this JavaScript library to registration software. Your application asks kidpermissions to check each request and must enforce the answer before sharing any records.
 
@@ -53,7 +47,7 @@ For a **pickup request**, the adult needs permission to pick up that child. The 
 
 The `verify` command checks the links between log entries and replays decisions against the rules. It can flag a recorded approval that the rules would have denied.
 
-## Use it in your code
+## JavaScript example
 
 The camp compares two requests from the same company for the same photo. Only the purpose changes. After the family withdraws permission, the camp checks which company still owes a reply.
 
@@ -105,7 +99,7 @@ console.log(ledger.openWithdrawals()); // []
 
 Use `check` to preview an answer without recording it. Use `decide` when your application is ready to share. It records the decision and the reason. Your application must check the answer before sending anything. The library treats a recorded yes for a data request as a transfer when it tracks deletion confirmations.
 
-### Other methods
+### Ledger methods
 
 | Method | What it returns |
 | --- | --- |
@@ -116,9 +110,9 @@ Use `check` to preview an answer without recording it. Use `decide` when your ap
 | `verify()` | Problems found in the log, if any |
 | `toJSONL()`, `Ledger.fromJSONL(text)` | The log as text, and back |
 
-## Use it from the command line
+## Command-line tools
 
-These examples assume you have a log named `log.jsonl`. To use the fictional records in this repository, [try the sample data](#try-the-example-data).
+These examples assume you have a log named `log.jsonl`. To use the fictional records in this repository, [try the sample data](#sample-records).
 
 ```sh
 npx kidpermissions verify  log.jsonl
@@ -132,7 +126,7 @@ npx kidpermissions open    log.jsonl
 
 `check` exits with 0 for yes, 1 for no and 2 for not confirmed, so a script can act on the answer. Add `--record --by NAME` to add the answer to the log. Use `--names` and `--policy` to load display names and refusal rules from JSON files.
 
-## Try the example data
+## Sample records
 
 The [sample log](examples/cbe/log.jsonl) contains 20 fictional entries from the CBE Data Portal prototype. In this example, a family and a youth program both have to approve sharing attendance hours with a partner. The family later withdraws permission.
 
